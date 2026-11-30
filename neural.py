@@ -86,6 +86,7 @@ class PriceMLP(nn.Module):
 
 def prepare_fold(
     features: pd.DataFrame, price: np.ndarray, valid: np.ndarray, device: torch.device,
+    *, score: bool = True,
 ) -> tuple[tuple[torch.Tensor, ...], tuple[torch.Tensor, ...], list[int]]:
     """Стандартизовать числа и зафиксировать словари на обучающей части."""
     train, test = features.loc[~valid], features.loc[valid]
@@ -106,16 +107,18 @@ def prepare_fold(
         cardinalities.append(len(vocabulary) + 1)
 
     def tensors(
-        numbers: pd.DataFrame, codes: list[np.ndarray], targets: np.ndarray,
+        numbers: pd.DataFrame, codes: list[np.ndarray], targets: np.ndarray | None,
     ) -> tuple[torch.Tensor, ...]:
-        return (
+        inputs = (
             torch.as_tensor(numbers.to_numpy(), dtype=torch.float32, device=device),
             torch.as_tensor(np.column_stack(codes), dtype=torch.long, device=device),
-            torch.as_tensor(targets / PRICE_SCALE, dtype=torch.float32, device=device),
         )
+        if targets is None:
+            return inputs
+        return (*inputs, torch.as_tensor(targets / PRICE_SCALE, dtype=torch.float32, device=device))
 
     return tensors(train_num, train_codes, price[~valid]), tensors(
-        test_num, test_codes, price[valid]
+        test_num, test_codes, price[valid] if score else None
     ), cardinalities
 
 
@@ -123,7 +126,7 @@ def train_fold(
     training: tuple[torch.Tensor, ...], validation: tuple[torch.Tensor, ...],
     cardinalities: list[int], settings: Settings, seed: int,
 ) -> tuple[list[dict], float, np.ndarray]:
-    """Обучить заданное число эпох и сохранить проверочную кривую."""
+    """Обучить заданное число эпох и построить кривую при наличии проверочных цен."""
     numeric, categorical, target = training
     device = target.device
     torch.manual_seed(seed)
@@ -138,6 +141,7 @@ def train_fold(
     )
     loss_fn = nn.MSELoss() if settings.loss == "mse" else nn.HuberLoss(delta=1.0)
     curves = []
+    valid_num, valid_cat, *valid_targets = validation
     started = perf_counter()
     for epoch in range(1, settings.epochs + 1):
         model.train()
@@ -151,10 +155,14 @@ def train_fold(
             epoch_loss += loss.detach() * len(batch)
         if scheduler is not None:
             scheduler.step()
+        if not valid_targets and epoch < settings.epochs:
+            continue
         model.eval()
         with torch.inference_mode():
-            valid_num, valid_cat, valid_target = validation
             predictions = model(valid_num, valid_cat).double()
+            if not valid_targets:
+                continue
+            valid_target, = valid_targets
             residuals = predictions - valid_target.double()
             squared = float(residuals.square().sum().item() * PRICE_SCALE**2)
         rmse = np.sqrt(squared / len(valid_target))

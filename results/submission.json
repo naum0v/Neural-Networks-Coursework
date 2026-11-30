@@ -1,0 +1,45 @@
+{
+  "competition": "playground-series-s4e9",
+  "model": "stack_ridge",
+  "metric": "RMSE",
+  "cv_rmse": 72566.30780329705,
+  "kaggle": {
+    "ref": 59172660,
+    "status": "COMPLETE",
+    "submitted_by": "naum0v7",
+    "submitted_at_utc": "2026-11-30T19:41:50.193Z",
+    "public_rmse": 72198.49803,
+    "private_rmse": 63126.17346,
+    "notebook": "naum0v7/used-car-prices-final",
+    "notebook_version": 2
+  },
+  "run": {
+    "rows": 125690,
+    "columns": [
+      "id",
+      "price"
+    ],
+    "sha256": "7d40bb297340f57f138a88b78fbb542d9f1485ed27fa905835f9b1a5f39a3df3",
+    "minimum_price": 1856.98845369264,
+    "maximum_price": 282479.88841231324,
+    "negative_prices": 0,
+    "python": "3.13.18",
+    "dependencies": {
+      "pandas": "2.3.3",
+      "numpy": "2.1.3",
+      "matplotlib": "3.10.0",
+      "ipython": "7.34.0",
+      "scikit-learn": "1.6.1",
+      "catboost": "1.2.10",
+      "lightgbm": "4.6.0",
+      "xgboost": "3.4.1",
+      "torch": "2.11.0+cpu"
+    },
+    "source_sha256": {
+      "main.py": "1c0bbbb802b1b20c614bff256826b7cdab95cffdc814405b85af92d9c68bb7d6",
+      "submission.py": "741c52fa31487d672f516a348dc21ff1ac267a41ef56d945f70769eb5b8fa8d8",
+      "ensemble.py": "e9a91cd98b5e9605bd92f761bfb04d97eda659cca35565ecf53abb02cd806405",
+      "neural.py": "14c5bac40caf3c47c84967f7c8d3eca58bd6d37ebb0ed3618a1b5add45a81d06"
+    }
+  }
+}

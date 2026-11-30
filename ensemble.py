@@ -8,7 +8,7 @@ import pandas as pd
 import torch
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.model_selection import StratifiedKFold
-from sklearn.pipeline import make_pipeline
+from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 import boosting
@@ -24,6 +24,7 @@ METHODS = BASE + ["mean", "voting", "stack_linear", "stack_ridge"]
 def predict_base(
     features: pd.DataFrame, extended: pd.DataFrame, price: np.ndarray,
     valid: np.ndarray, config: dict, mlp_seed: int,
+    *, score: bool = True,
 ) -> np.ndarray:
     """Обучить три модели на общей обучающей части и вернуть прогнозы в долларах."""
     seed = config["validation"]["seed"]
@@ -39,12 +40,35 @@ def predict_base(
     pipeline.fit(features.loc[~valid], price[~valid])
     forest_prices = pipeline.predict(features.loc[valid])
 
-    tensors = neural.prepare_fold(features, price, valid, torch.device("cpu"))
+    tensors = neural.prepare_fold(features, price, valid, torch.device("cpu"), score=score)
     _, _, mlp_prices = neural.train_fold(*tensors, neural.experiments()["huber"], mlp_seed)
     predictions = np.column_stack([cat_prices, forest_prices, mlp_prices])
     if not np.isfinite(predictions).all():
         raise ValueError("Базовые модели вернули некорректные цены.")
     return predictions
+
+
+def stacking_inputs(
+    features: pd.DataFrame, extended: pd.DataFrame, price: np.ndarray,
+    config: dict, seed: int,
+) -> np.ndarray:
+    """Получить один отложенный прогноз каждой базовой модели для каждой строки."""
+    strata = pd.qcut(price, config["validation"]["price_bins"], labels=False, duplicates="drop")
+    splits = StratifiedKFold(n_splits=3, shuffle=True, random_state=seed)
+    inner = np.full((len(price), len(BASE)), np.nan)
+    for part, (_, holdout) in enumerate(splits.split(features, strata), start=1):
+        mask = np.zeros(len(price), dtype=bool)
+        mask[holdout] = True
+        inner[mask] = predict_base(features, extended, price, mask, config, seed + part)
+    if not np.isfinite(inner).all():
+        raise ValueError("Неполное покрытие внутренней выборки.")
+    return inner
+
+
+def fit_ridge(predictions: np.ndarray, price: np.ndarray) -> Pipeline:
+    """Регуляризовать коэффициенты на общей стандартизованной шкале."""
+    # Средний квадрат ошибки плюс 0.01 * сумма квадратов стандартизованных коэффициентов.
+    return make_pipeline(StandardScaler(), Ridge(alpha=0.01 * len(price))).fit(predictions, price)
 
 
 def fold_predictions(
@@ -53,26 +77,16 @@ def fold_predictions(
 ) -> dict[str, np.ndarray]:
     """Обучить метамодели только по внутренним отложенным прогнозам."""
     valid = folds == fold
-    inner_x, inner_ext, inner_y = features.loc[~valid], extended.loc[~valid], price[~valid]
+    inner_y = price[~valid]
     seed = config["validation"]["seed"] + fold
-    strata = pd.qcut(inner_y, config["validation"]["price_bins"], labels=False, duplicates="drop")
-    splits = StratifiedKFold(n_splits=3, shuffle=True, random_state=seed)
-    inner = np.full((len(inner_y), len(BASE)), np.nan)
-    for part, (_, holdout) in enumerate(splits.split(inner_x, strata), start=1):
-        mask = np.zeros(len(inner_y), dtype=bool)
-        mask[holdout] = True
-        inner[mask] = predict_base(inner_x, inner_ext, inner_y, mask, config, seed + part)
-    if not np.isfinite(inner).all():
-        raise ValueError("Неполное покрытие внутренней выборки.")
+    inner = stacking_inputs(features.loc[~valid], extended.loc[~valid], inner_y, config, seed)
 
     outer = predict_base(features, extended, price, valid, config, seed)
     result = dict(zip(BASE, outer.T, strict=True))
     result["mean"] = outer.mean(axis=1)
     result["voting"] = outer @ VOTES
     result["stack_linear"] = LinearRegression().fit(inner, inner_y).predict(outer)
-    # Средний квадрат ошибки плюс 0.01 * сумма квадратов стандартизованных коэффициентов.
-    ridge = make_pipeline(StandardScaler(), Ridge(alpha=0.01 * len(inner_y)))
-    result["stack_ridge"] = ridge.fit(inner, inner_y).predict(outer)
+    result["stack_ridge"] = fit_ridge(inner, inner_y).predict(outer)
     return result
 
 

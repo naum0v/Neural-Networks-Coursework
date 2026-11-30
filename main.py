@@ -1,4 +1,4 @@
-"""Проверка входных данных соревнования Kaggle."""
+"""Эксперименты и итоговый прогноз цен для соревнования Kaggle."""
 
 import argparse
 import json
@@ -55,12 +55,13 @@ def validate_data(
 
 
 def main() -> None:
-    """Прочитать три CSV и вывести сводку после проверки."""
+    """Проверить данные и запустить выбранный этап."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.toml"))
     parser.add_argument("--data-dir", type=Path, help="Каталог с CSV соревнования")
     parser.add_argument(
-        "--stage", choices=["check", "baselines", "classical", "boosting", "mlp", "ensemble"],
+        "--stage",
+        choices=["check", "baselines", "classical", "boosting", "mlp", "ensemble", "submission"],
         default="check",
     )
     parser.add_argument("--estimator", choices=["catboost", "lightgbm", "xgboost"])
@@ -104,6 +105,12 @@ def main() -> None:
         from ensemble import evaluate
 
         evaluate(train, config, args.output_dir or Path("results/ensemble"), args.folds_file)
+        return
+
+    if args.stage == "submission":
+        from submission import generate
+
+        generate(train, test, submission, config, args.output_dir or Path("."))
         return
 
     summary = {

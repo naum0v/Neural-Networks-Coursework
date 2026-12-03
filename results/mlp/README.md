@@ -35,4 +35,15 @@ Huber снизил RMSE на 1 502,98 (2,02 %) относительно баз
 
 ![Проверочный RMSE базовой MLP и MLP с Huber по эпохам](learning-curves.svg)
 
-[Итоги](mlp.csv) · [Ошибки по фолдам](rmse_by_fold.csv) · [Метрики по эпохам](curves.csv) · [Настройки моделей](settings.json) · [Прогон на Kaggle](https://www.kaggle.com/code/naum0v7/used-car-prices-mlp)
+[Прогон на Kaggle](https://www.kaggle.com/code/naum0v7/used-car-prices-mlp)
+
+## Содержимое папки
+
+| Файл или папка | Назначение |
+|---|---|
+| [README.md](README.md) | Описание архитектуры, условий обучения и результатов нейросети. |
+| [mlp.csv](mlp.csv) | Итоговые метрики и время обучения 14 конфигураций. |
+| [rmse_by_fold.csv](rmse_by_fold.csv) | Ошибки каждой конфигурации по фолдам. |
+| [curves.csv](curves.csv) | Проверочные метрики по эпохам обучения. |
+| [settings.json](settings.json) | Настройки архитектуры и обучения для каждой конфигурации. |
+| [learning-curves.svg](learning-curves.svg) | Проверочный RMSE по эпохам для базовой MLP и MLP с функцией потерь Huber. |

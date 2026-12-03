@@ -49,4 +49,12 @@
 
 У LightGBM и XGBoost добавление новых групп увеличило ошибку на базовом профиле. Оба улучшились на исходных признаках при уменьшении шага обучения и увеличении числа итераций. Вариант с глубиной 8 не улучшил лучший результат ни у одной библиотеки.
 
-[Все 21 конфигурация](boosting.csv) · [Метрики 105 обучений по фолдам](rmse_by_fold.csv) · [CatBoost](https://www.kaggle.com/code/naum0v7/used-car-prices-catboost) · [LightGBM](https://www.kaggle.com/code/naum0v7/used-car-prices-lightgbm) · [XGBoost](https://www.kaggle.com/code/naum0v7/used-car-prices-xgboost)
+[CatBoost](https://www.kaggle.com/code/naum0v7/used-car-prices-catboost) · [LightGBM](https://www.kaggle.com/code/naum0v7/used-car-prices-lightgbm) · [XGBoost](https://www.kaggle.com/code/naum0v7/used-car-prices-xgboost)
+
+## Содержимое папки
+
+| Файл или папка | Назначение |
+|---|---|
+| [README.md](README.md) | Наборы признаков, профили гиперпараметров и сравнение бустингов. |
+| [boosting.csv](boosting.csv) | Итоговые метрики 21 конфигурации бустингов. |
+| [rmse_by_fold.csv](rmse_by_fold.csv) | Результаты 21 конфигурации по пяти фолдам. |

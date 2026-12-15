@@ -71,9 +71,15 @@ def prepare_fold(
     return training, validation, categorical
 
 
-def make_model(family: str, profile: str, seed: int, threads: int) -> Any:
+def make_model(
+    family: str, profile: str, seed: int, threads: int, profiles: dict | None = None,
+) -> Any:
     """Создать модель с фиксированным числом итераций."""
-    rounds, depth, rate = PROFILES[profile]
+    if profiles and profile in profiles:
+        params = profiles[profile]
+        rounds, depth, rate = params["rounds"], params["depth"], params["rate"]
+    else:
+        rounds, depth, rate = PROFILES[profile]
     library = importlib.import_module(family)
     if family == "catboost":
         return library.CatBoostRegressor(
@@ -98,7 +104,7 @@ def make_model(family: str, profile: str, seed: int, threads: int) -> Any:
 
 def score(
     family: str, name: str, profile: str, features: pd.DataFrame,
-    price: np.ndarray, folds: np.ndarray, seed: int, threads: int,
+    price: np.ndarray, folds: np.ndarray, seed: int, threads: int, profiles: dict | None = None,
 ) -> list[dict]:
     """Измерить ошибку на всех проверочных фолдах."""
     records = []
@@ -106,7 +112,7 @@ def score(
         valid = folds == fold
         started = perf_counter()
         training, validation, categorical = prepare_fold(features, valid, family)
-        model = make_model(family, profile, seed, threads)
+        model = make_model(family, profile, seed, threads, profiles)
         fit_options = {"cat_features": categorical} if family == "catboost" else {}
         model.fit(training, price[~valid], **fit_options)
         fit_seconds = perf_counter() - started
@@ -143,7 +149,7 @@ def evaluate(
         for name, features in sets.items():
             scores = score(
                 family, name, "base", features, price, folds,
-                settings["seed"], boosting["threads"],
+                settings["seed"], boosting["threads"], boosting.get("profiles"),
             )
             records.extend(scores)
             errors_by_set[name] = sum(row["squared_error"] for row in scores)
@@ -151,7 +157,7 @@ def evaluate(
         for profile in ("slower", "deeper"):
             records.extend(score(
                 family, best_set, profile, sets[best_set], price, folds,
-                settings["seed"], boosting["threads"],
+                settings["seed"], boosting["threads"], boosting.get("profiles"),
             ))
 
     details = pd.DataFrame(records)

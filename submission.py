@@ -23,8 +23,9 @@ def generate(
     extended = boosting.feature_sets(features, config["boosting"]["reference_year"])["all"]
     seed = config["validation"]["seed"]
     inner = stacking_inputs(features.iloc[:len(rows)], extended.iloc[:len(rows)], price, config, seed)
-    ridge = fit_ridge(inner, price)
-    print("Ridge обучена на прогнозах трёх отложенных фолдов.", flush=True)
+    settings = config.get("ensemble", {})
+    ridge = fit_ridge(inner, price, settings.get("ridge_penalty", 0.01))
+    print("Внутренних фолдов для обучения Ridge:", settings.get("inner_folds", 3), flush=True)
 
     is_test = np.arange(len(features)) >= len(rows)
     all_prices = np.concatenate([price, np.full(len(test), np.nan)])

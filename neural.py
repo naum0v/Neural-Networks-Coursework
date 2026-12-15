@@ -35,9 +35,16 @@ class Settings:
     loss: str = "mse"
 
 
-def experiments() -> dict[str, Settings]:
+def experiments(settings: dict | None = None) -> dict[str, Settings]:
     """Поменять по одному фактору относительно общей конфигурации."""
-    base = Settings()
+    options = dict(settings or {})
+    if "widths" in options:
+        options["widths"] = tuple(options["widths"])
+    base = Settings(**options)
+    if base.activation not in ("relu", "gelu") or base.loss not in ("mse", "huber"):
+        raise ValueError("MLP поддерживает активации relu и gelu, функции потерь mse и huber.")
+    if not base.widths or min(*base.widths, base.epochs, base.batch_size) < 1:
+        raise ValueError("Размеры слоёв, число эпох и размер пакета должны быть положительными.")
     changes = {
         "deep": {"widths": (128, 64, 32)},
         "wide": {"widths": (256,)},
@@ -198,7 +205,7 @@ def evaluate(train: pd.DataFrame, config: dict, output: Path, folds_file: Path) 
     features, price = rows.drop(columns=[key, target]), rows[target].to_numpy()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"MLP_DEVICE {device} · torch {torch.__version__}", flush=True)
-    settings_by_name = experiments()
+    settings_by_name = experiments(config.get("mlp"))
     details, curves = [], []
     for fold in np.unique(folds):
         training, validation, cardinalities = prepare_fold(features, price, folds == fold, device)

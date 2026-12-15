@@ -10,3 +10,55 @@ seed = 42
 [boosting]
 reference_year = 2024
 threads = 4
+
+[boosting.profiles]
+base = { rounds = 250, depth = 6, rate = 0.10 }
+slower = { rounds = 420, depth = 6, rate = 0.06 }
+deeper = { rounds = 340, depth = 8, rate = 0.075 }
+
+[classical]
+ridge_alpha = 10.0
+lasso_alpha = 25.0
+elasticnet_alpha = 1.0
+elasticnet_l1_ratio = 0.9
+max_iter = 4000
+tree = { max_depth = 16, min_samples_leaf = 15 }
+knn = { n_neighbors = 50, weights = "uniform", metric = "minkowski" }
+forest = { n_estimators = 80, max_depth = 16, min_samples_leaf = 10, max_samples = 0.65 }
+
+# Варианты меняют один параметр при неизменной предобработке.
+[classical.variants]
+ridge_weak = { alpha = 1.0 }
+ridge_strong = { alpha = 100.0 }
+lasso_medium = { alpha = 50.0 }
+lasso_strong = { alpha = 100.0 }
+elasticnet_weak = { alpha = 0.5 }
+elasticnet_strong = { alpha = 2.0 }
+knn_small = { n_neighbors = 20 }
+knn_large = { n_neighbors = 100 }
+knn_distance = { weights = "distance" }
+knn_manhattan = { metric = "manhattan" }
+forest_fewer = { n_estimators = 40 }
+forest_shallow = { max_depth = 12 }
+forest_large_leaf = { min_samples_leaf = 25 }
+
+[mlp]
+widths = [128]
+activation = "relu"
+batch_norm = false
+dropout = 0.0
+optimizer = "adam"
+learning_rate = 0.003
+scheduler = false
+batch_size = 2048
+epochs = 12
+loss = "mse"
+
+[ensemble]
+inner_folds = 3
+ridge_penalty = 0.01
+# Порядок моделей совпадает со столбцами прогнозов.
+weights = [0.5, 0.25, 0.25]
+catboost_profile = "slower"
+forest_model = "forest_ordinal"
+mlp_model = "huber"

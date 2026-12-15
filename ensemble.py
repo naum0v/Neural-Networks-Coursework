@@ -29,19 +29,29 @@ def predict_base(
     """Обучить три модели на общей обучающей части и вернуть прогнозы в долларах."""
     seed = config["validation"]["seed"]
     train, test, categories = boosting.prepare_fold(extended, valid, "catboost")
-    cat = boosting.make_model("catboost", "slower", seed, config["boosting"]["threads"])
+    settings = config.get("ensemble", {})
+    cat = boosting.make_model(
+        "catboost", settings.get("catboost_profile", "slower"), seed,
+        config["boosting"]["threads"], config["boosting"].get("profiles"),
+    )
     cat.fit(train, price[~valid], cat_features=categories)
     cat_prices = cat.predict(test)
 
-    _, forest, encoding, missing, scale = next(
-        entry for entry in classical.experiments(seed) if entry[0] == "forest_ordinal"
-    )
+    forest_name = settings.get("forest_model", "forest_ordinal")
+    forests = {
+        name: params for name, *params in classical.experiments(seed, config.get("classical"))
+        if name.startswith("forest_")
+    }
+    if forest_name not in forests:
+        raise ValueError(f"Неизвестный вариант случайного леса: {forest_name}")
+    forest, encoding, missing, scale = forests[forest_name]
     pipeline = make_pipeline(classical.preprocess(features, encoding, missing, scale), forest)
     pipeline.fit(features.loc[~valid], price[~valid])
     forest_prices = pipeline.predict(features.loc[valid])
 
     tensors = neural.prepare_fold(features, price, valid, torch.device("cpu"), score=score)
-    _, _, mlp_prices = neural.train_fold(*tensors, neural.experiments()["huber"], mlp_seed)
+    mlp = neural.experiments(config.get("mlp"))[settings.get("mlp_model", "huber")]
+    _, _, mlp_prices = neural.train_fold(*tensors, mlp, mlp_seed)
     predictions = np.column_stack([cat_prices, forest_prices, mlp_prices])
     if not np.isfinite(predictions).all():
         raise ValueError("Базовые модели вернули некорректные цены.")
@@ -54,7 +64,8 @@ def stacking_inputs(
 ) -> np.ndarray:
     """Получить один отложенный прогноз каждой базовой модели для каждой строки."""
     strata = pd.qcut(price, config["validation"]["price_bins"], labels=False, duplicates="drop")
-    splits = StratifiedKFold(n_splits=3, shuffle=True, random_state=seed)
+    inner_folds = config.get("ensemble", {}).get("inner_folds", 3)
+    splits = StratifiedKFold(n_splits=inner_folds, shuffle=True, random_state=seed)
     inner = np.full((len(price), len(BASE)), np.nan)
     for part, (_, holdout) in enumerate(splits.split(features, strata), start=1):
         mask = np.zeros(len(price), dtype=bool)
@@ -65,10 +76,10 @@ def stacking_inputs(
     return inner
 
 
-def fit_ridge(predictions: np.ndarray, price: np.ndarray) -> Pipeline:
+def fit_ridge(predictions: np.ndarray, price: np.ndarray, penalty: float = 0.01) -> Pipeline:
     """Регуляризовать коэффициенты на общей стандартизованной шкале."""
-    # Средний квадрат ошибки плюс 0.01 * сумма квадратов стандартизованных коэффициентов.
-    return make_pipeline(StandardScaler(), Ridge(alpha=0.01 * len(price))).fit(predictions, price)
+    # В sklearn штраф добавляется к сумме квадратов, а параметр задан для среднего.
+    return make_pipeline(StandardScaler(), Ridge(alpha=penalty * len(price))).fit(predictions, price)
 
 
 def fold_predictions(
@@ -84,9 +95,14 @@ def fold_predictions(
     outer = predict_base(features, extended, price, valid, config, seed)
     result = dict(zip(BASE, outer.T, strict=True))
     result["mean"] = outer.mean(axis=1)
-    result["voting"] = outer @ VOTES
+    settings = config.get("ensemble", {})
+    weights = np.asarray(settings.get("weights", VOTES), dtype=float)
+    if weights.shape != (len(BASE),) or np.any(weights < 0) or not np.isclose(weights.sum(), 1):
+        raise ValueError("Требуются три неотрицательных веса с суммой 1.")
+    result["voting"] = outer @ weights
     result["stack_linear"] = LinearRegression().fit(inner, inner_y).predict(outer)
-    result["stack_ridge"] = fit_ridge(inner, inner_y).predict(outer)
+    penalty = settings.get("ridge_penalty", 0.01)
+    result["stack_ridge"] = fit_ridge(inner, inner_y, penalty).predict(outer)
     return result
 
 
@@ -133,6 +149,22 @@ def compare_stages(scores: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(tables, ignore_index=True).sort_values("oof_rmse")
 
 
+def plot_comparison(overall: pd.DataFrame, scores: pd.DataFrame, output: Path) -> None:
+    """Обновить график при добавлении экспериментов в общую таблицу."""
+    best = overall.drop_duplicates("stage").sort_values("oof_rmse", ascending=False)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), layout="constrained")
+    axes[0].plot(best["oof_rmse"], best["stage"], "o")
+    axes[0].set(title="Лучший результат каждого этапа", xlabel="RMSE, $")
+    ranked = scores.sort_values("rmse", ascending=False)
+    axes[1].plot(ranked["rmse"], ranked["model"], "o")
+    axes[1].set(title="Модели на пяти внешних фолдах", xlabel="RMSE, $")
+    for axis in axes:
+        axis.grid(axis="x", alpha=0.3)
+        axis.ticklabel_format(axis="x", style="plain", useOffset=False)
+    fig.savefig(output / "comparison.svg", metadata={"Date": None})
+    plt.close(fig)
+
+
 def evaluate(train: pd.DataFrame, config: dict, output: Path, folds_file: Path) -> None:
     key, target = config["id_column"], config["target"]
     rows = train.sort_values(key).reset_index(drop=True)
@@ -165,18 +197,7 @@ def evaluate(train: pd.DataFrame, config: dict, output: Path, folds_file: Path) 
         output / "oof.csv.gz", index=False
     )
 
-    best = overall.drop_duplicates("stage").sort_values("oof_rmse", ascending=False)
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4), layout="constrained")
-    axes[0].plot(best["oof_rmse"], best["stage"], "o")
-    axes[0].set(title="Лучший результат каждого этапа", xlabel="RMSE, $")
-    ranked = scores.sort_values("rmse", ascending=False)
-    axes[1].plot(ranked["rmse"], ranked["model"], "o")
-    axes[1].set(title="Модели на пяти внешних фолдах", xlabel="RMSE, $")
-    for axis in axes:
-        axis.grid(axis="x", alpha=0.3)
-        axis.ticklabel_format(axis="x", style="plain", useOffset=False)
-    fig.savefig(output / "comparison.svg", metadata={"Date": None})
-    plt.close(fig)
+    plot_comparison(overall, scores, output)
 
     by_price = slices.loc[slices["feature"] == "price"]
     fig, axis = plt.subplots(figsize=(8, 4), layout="constrained")

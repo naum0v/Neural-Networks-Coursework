@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
-from sklearn.model_selection import StratifiedKFold
+
+from validation import make_folds
 
 
 def evaluate(train: pd.DataFrame, config: dict, output: Path) -> None:
@@ -15,15 +16,12 @@ def evaluate(train: pd.DataFrame, config: dict, output: Path) -> None:
     settings = config["validation"]
     rows = train.sort_values(key).reset_index(drop=True)
     price = rows[target]
-    strata = pd.qcut(price, settings["price_bins"], labels=False, duplicates="drop")
-    if strata.isna().any() or strata.value_counts().min() < settings["folds"]:
-        raise ValueError("Недостаточно наблюдений для стратификации по цене.")
-    splitter = StratifiedKFold(settings["folds"], shuffle=True, random_state=settings["seed"])
+    folds = make_folds(price, settings)
     predictions = pd.DataFrame(index=rows.index, columns=["median", "brand_model", "linear"], dtype=float)
-    folds = np.zeros(len(rows), dtype=int)
     features = ["model_year", "milage"]
-    for fold, (fit, valid) in enumerate(splitter.split(rows, strata), start=1):
-        training, validation = rows.iloc[fit], rows.iloc[valid]
+    for fold in np.unique(folds):
+        valid = folds == fold
+        training, validation = rows.loc[~valid], rows.loc[valid]
         median = training[target].median()
         groups = training.groupby(["brand", "model"])[target].median()
         pairs = pd.MultiIndex.from_frame(validation[["brand", "model"]])
@@ -32,7 +30,6 @@ def evaluate(train: pd.DataFrame, config: dict, output: Path) -> None:
         fill = training[features].median()
         model = LinearRegression().fit(training[features].fillna(fill), training[target])
         predictions.loc[valid, "linear"] = model.predict(validation[features].fillna(fill))
-        folds[valid] = fold
 
     if (folds == 0).any() or not np.isfinite(predictions).all().all():
         raise ValueError("Проверочные прогнозы заполнены не полностью.")

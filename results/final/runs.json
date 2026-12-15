@@ -1,0 +1,20 @@
+{
+  "10": {
+    "folds_sha256": "0f091d0d267a4b69df7dff61995166f560e83b373ed78b3bb220f897b09c723e",
+    "submission_rows": 125690,
+    "submission_sha256": "8afe0ffcb62ac672e92e8baa4442f63aba97d681cf9d68fe719c3cec792daade",
+    "negative_prices": 0,
+    "seconds": 652.5530571920001,
+    "python": "3.13.18",
+    "max_abs_diff_from_submitted": 7472.470078165468,
+    "mean_abs_diff_from_submitted": 552.3261366266053
+  },
+  "25": {
+    "folds_sha256": "0f091d0d267a4b69df7dff61995166f560e83b373ed78b3bb220f897b09c723e",
+    "submission_rows": 125690,
+    "submission_sha256": "9eeea5d9a45e99129bd917137a846aaba36990217fdc7b99d9c68903daee8626",
+    "negative_prices": 0,
+    "seconds": 838.3951724570001,
+    "python": "3.13.18"
+  }
+}

@@ -61,7 +61,7 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, help="Каталог с CSV соревнования")
     parser.add_argument(
         "--stage",
-        choices=["check", "baselines", "classical", "boosting", "mlp", "ensemble", "submission"],
+        choices=["check", "baselines", "classical", "boosting", "mlp", "ensemble", "submission", "final"],
         default="check",
     )
     parser.add_argument("--estimator", choices=["catboost", "lightgbm", "xgboost"])
@@ -105,6 +105,12 @@ def main() -> None:
         from ensemble import evaluate
 
         evaluate(train, config, args.output_dir or Path("results/ensemble"), args.folds_file)
+        return
+
+    if args.stage == "final":
+        from submission import run_final
+
+        run_final(train, test, submission, config, args.output_dir or Path("final-output"))
         return
 
     if args.stage == "submission":

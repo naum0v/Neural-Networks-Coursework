@@ -1,12 +1,14 @@
 """Обучение итогового стекинга Ridge и подготовка CSV соревнования."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 
 import boosting
-from ensemble import fit_ridge, predict_base, stacking_inputs
+from ensemble import cross_validate, fit_ridge, predict_base, stacking_inputs
+from validation import make_folds
 
 
 def generate(
@@ -38,3 +40,27 @@ def generate(
     path = output / "submission.csv"
     template.assign(**{target: predictions}).to_csv(path, index=False)
     print(f"{path}: {len(predictions)} прогнозов", flush=True)
+
+
+def run_final(
+    train: pd.DataFrame, test: pd.DataFrame, template: pd.DataFrame,
+    config: dict, output: Path,
+) -> None:
+    """Проверить стекинг на внешних фолдах и обучить его заново для Kaggle."""
+    key, target = config["id_column"], config["target"]
+    rows = train.sort_values(key).reset_index(drop=True)
+    folds = make_folds(rows[target], config["validation"])
+    output.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output) as directory:
+        work = Path(directory)
+        _, scores, details = cross_validate(rows, folds, config)
+        ridge = scores.loc[scores["model"] == "stack_ridge"].iloc[0]
+        print(f"Ridge OOF: RMSE = {ridge.rmse:.2f}, MAE = {ridge.mae:.2f}", flush=True)
+
+        pd.DataFrame({key: rows[key], "fold": folds}).to_csv(work / "folds.csv", index=False)
+        scores.to_csv(work / "metrics.csv", index=False)
+        details.to_csv(work / "rmse_by_fold.csv", index=False)
+        generate(rows, test, template, config, work)
+        for file in work.iterdir():
+            file.replace(output / file.name)
+    print(f"Метрики и submission.csv сохранены в {output.resolve()}", flush=True)

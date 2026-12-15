@@ -165,10 +165,11 @@ def plot_comparison(overall: pd.DataFrame, scores: pd.DataFrame, output: Path) -
     plt.close(fig)
 
 
-def evaluate(train: pd.DataFrame, config: dict, output: Path, folds_file: Path) -> None:
+def cross_validate(
+    rows: pd.DataFrame, folds: np.ndarray, config: dict,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Рассчитать отложенные прогнозы и метрики при заданном разбиении."""
     key, target = config["id_column"], config["target"]
-    rows = train.sort_values(key).reset_index(drop=True)
-    folds = load_folds(rows, key, config["validation"]["folds"], folds_file)
     features, price = rows.drop(columns=[key, target]), rows[target].to_numpy()
     extended = boosting.feature_sets(features, config["boosting"]["reference_year"])["all"]
     oof = pd.DataFrame(np.nan, index=rows.index, columns=METHODS)
@@ -185,13 +186,23 @@ def evaluate(train: pd.DataFrame, config: dict, output: Path, folds_file: Path) 
     scores = pd.DataFrame([
         {"model": name, **metrics(price, oof[name].to_numpy())} for name in METHODS
     ]).sort_values("rmse")
+    return oof, scores, pd.DataFrame(details)
+
+
+def evaluate(train: pd.DataFrame, config: dict, output: Path, folds_file: Path) -> None:
+    """Сравнить ансамбли с результатами предыдущих экспериментов."""
+    key, target = config["id_column"], config["target"]
+    rows = train.sort_values(key).reset_index(drop=True)
+    folds = load_folds(rows, key, config["validation"]["folds"], folds_file)
+    oof, scores, details = cross_validate(rows, folds, config)
+    price = rows[target].to_numpy()
     winner = scores.iloc[0]["model"]
     slices = error_groups(rows, price, oof[winner].to_numpy())
     overall = compare_stages(scores)
     output.mkdir(parents=True, exist_ok=True)
     scores.to_csv(output / "ensemble.csv", index=False)
     overall.to_csv(output / "all_models.csv", index=False)
-    pd.DataFrame(details).to_csv(output / "rmse_by_fold.csv", index=False)
+    details.to_csv(output / "rmse_by_fold.csv", index=False)
     slices.to_csv(output / "errors_by_group.csv", index=False)
     oof.assign(**{key: rows[key], target: price, "fold": folds}).to_csv(
         output / "oof.csv.gz", index=False

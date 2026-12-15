@@ -1,60 +1,58 @@
 # Эксперименты и результаты
 
-[На главную страницу проекта](../README.md)
+[На главную](../README.md) · [Итоговый запуск](final/README.md) · [Разбор ошибок](ensemble/README.md#где-возникают-большие-ошибки)
 
-## Содержимое папки
+## Этапы и содержимое папки
 
-| Файл или папка | Назначение |
-|---|---|
-| [README.md](README.md) | Указатель этапов, ссылки на исходники и команды для повторения экспериментов. |
-| [eda/](eda/README.md) | Графики и числовая сводка разведочного анализа. |
-| [validation/](validation/README.md) | Порядок разбиения данных и результаты базовых прогнозов. |
-| [classical/](classical/README.md) | Сравнение классических регрессоров, настроек и вариантов предобработки. |
-| [boosting/](boosting/README.md) | Результаты CatBoost, LightGBM и XGBoost на разных наборах признаков. |
-| [mlp/](mlp/README.md) | Метрики, настройки и кривые обучения полносвязной нейросети. |
-| [ensemble/](ensemble/README.md) | Сравнение моделей, результаты ансамблей и разбор ошибок. |
-| [final/](final/README.md) | Полный запуск из чистой копии и проверка двух вариантов леса в ансамбле. |
-| [data-check.json](data-check.json) | Размеры входных таблиц и список признаков, зафиксированные при проверке данных. |
-| [submission.json](submission.json) | Оценки Kaggle, номер отправки, версии библиотек и контрольная сумма CSV. |
+В [README.md](README.md) собраны ссылки на отчёты, исходники и команды запуска. В каждой папке есть свой README с выводами, графиками или таблицами и описанием файлов.
 
-## Этапы проекта
-
-Этапы 1 и 2 описывают данные. Этапы 3–7 сравнивают способы оценки цены на одном разбиении обучающей выборки. На этапе 8 получены оценки Kaggle. Этапы 9 и 10 посвящены подбору параметров классических моделей и воспроизведению ансамбля.
-
-| Этап | Что проверялось | Исходники | Что открыть |
+| Этап | Файл или папка | Что проверялось | Исходники |
 |---|---|---|---|
-| 1. Входные файлы | Размеры выборок, состав признаков и совпадение идентификаторов с шаблоном | [Проверка данных](../main.py) | [Размеры и список признаков](data-check.json) |
-| 2. Анализ данных | Распределение цены, пропуски, связь цены с годом и пробегом | [Ноутбук EDA](../eda.ipynb) | [Графики и наблюдения](eda/README.md) |
-| 3. Базовые прогнозы | Три простых способа оценки и разбиение на пять фолдов | [Базовые модели](../baselines.py) · [Чтение фолдов](../validation.py) | [Схема проверки и базовый уровень RMSE](validation/README.md) |
-| 4. Классические модели | Предобработка и первые 10 конфигураций регрессоров | [Предобработка и регрессоры](../classical.py) | [Сравнение моделей и времени обучения](classical/README.md) |
-| 5. Бустинги | Наборы признаков и гиперпараметры CatBoost, LightGBM и XGBoost | [Подготовка признаков и обучение](../boosting.py) | [Сравнение 21 конфигурации](boosting/README.md) |
-| 6. Нейросеть | Архитектура, оптимизатор, регуляризация и функция потерь MLP | [Сеть и цикл обучения](../neural.py) | [14 конфигураций и кривые обучения](mlp/README.md) |
-| 7. Ансамбли | Простое среднее, взвешенное среднее и два варианта стекинга | [Обучение и проверка ансамблей](../ensemble.py) | [Выбор модели и разбор ошибок](ensemble/README.md) · [Общий рейтинг](ensemble/all_models.csv) |
-| 8. Отправка | Обучение на всей выборке и проверка на скрытых ценах Kaggle | [Формирование submission.csv](../submission.py) | [Public и Private RMSE, версии библиотек и контрольная сумма](submission.json) |
-| 9. Подбор параметров | Ещё 13 вариантов Ridge, Lasso, ElasticNet, KNN и случайного леса | [Настройки](../config.toml) · [Модели](../classical.py) | [Все 23 конфигурации и график](classical/README.md) |
-| 10. Воспроизведение | Проверка полным запуском и сравнение двух вариантов случайного леса внутри стекинга | [Запуск](../main.py) · [Обучение](../submission.py) | [Результаты и сравнение по фолдам](final/README.md) |
+| 1 | [data-check.json](data-check.json) | Размеры выборок, состав признаков и порядок идентификаторов | [main.py](../main.py) |
+| 2 | [eda/](eda/README.md) | Распределение цен, пропуски, повторы и различия выборок | [eda.ipynb](../eda.ipynb) |
+| 3 | [validation/](validation/README.md) | Разбиение на пять фолдов и три базовых прогноза | [baselines.py](../baselines.py), [validation.py](../validation.py) |
+| 4 и 9 | [classical/](classical/README.md) | 10 исходных и 13 дополнительных конфигураций регрессоров | [classical.py](../classical.py) |
+| 5 | [boosting/](boosting/README.md) | 21 вариант CatBoost, LightGBM и XGBoost с разными признаками и параметрами | [boosting.py](../boosting.py) |
+| 6 | [mlp/](mlp/README.md) | 14 конфигураций полносвязной нейросети и кривые обучения | [neural.py](../neural.py) |
+| 7 | [ensemble/](ensemble/README.md) | Два способа усреднения, два варианта стекинга и ошибки по группам автомобилей | [ensemble.py](../ensemble.py) |
+| 8 | [submission.json](submission.json) | Оценки Kaggle для отправки № 59172660, версии библиотек и контрольная сумма CSV | [submission.py](../submission.py) |
+| 10 | [final/](final/README.md) | Полный запуск из чистой копии проекта и сравнение двух вариантов леса в стекинге | [main.py](../main.py), [submission.py](../submission.py) |
 
 ## Как читать результаты
 
-В [таблице этапов 3–9](ensemble/all_models.csv) одна строка соответствует одной конфигурации. `stage` указывает этап, `model` обозначает вариант модели, а `oof_rmse` показывает ошибку по всем отложенным прогнозам. Строки отсортированы от меньшей ошибки к большей. Таблицы `rmse_by_fold.csv` в папках этапов позволяют проверить, как менялся результат между частями выборки. Оценки Kaggle для итоговой отправки записаны отдельно в [submission.json](submission.json).
+- [Сводная таблица этапов 3–9](ensemble/all_models.csv) содержит 65 конфигураций. Столбец `oof_rmse` показывает ошибку по всем 188 533 отложенным прогнозам в долларах. Чем меньше RMSE, тем лучше. В таблицу вошёл исходный стекинг с минимумом 10 объектов в листе леса.
+- [Сравнение на этапе 10](final/comparison.csv) содержит по семь методов для каждого порога, 10 и 25. У текущего стекинга (`stack_ridge`, `min_samples_leaf = 25`) RMSE равен **72 564,18 $**. [Результаты по фолдам](final/by_fold.csv)
+- [Оценки Kaggle](submission.json) получены на скрытых ценах тестовой выборки только для варианта с порогом 10. При RMSE 72 566,31 на пяти фолдах оценки Public и Private составили 72 198,49803 и 63 126,17346 доллара соответственно.
 
-## Как повторить отдельный эксперимент
+## Как повторить эксперименты
 
-Подготовьте копию проекта и данные по [инструкции на главной странице](../README.md). Команды выполняются из корня проекта в Kaggle. В ячейке ноутбука поставьте `!` перед командой `python`. Параметры разбиения, моделей и ансамбля заданы в [config.toml](../config.toml).
+Подготовьте [проект и данные в Kaggle](../README.md#запуск-в-kaggle). Команды ниже выполняются в ячейках ноутбука из корня проекта. Для **текущего ансамбля** достаточно одной команды. Результаты предыдущих этапов ей не нужны.
 
-| Этап | Команда или действие |
+```python
+!python main.py --stage final
+```
+
+Для отдельных экспериментов с регрессорами, бустингами, MLP и ансамблями сначала выполните этап 3. Он создаст файл `results/validation/folds.csv`. Путь к другому файлу разбиения задаётся через `--folds-file`.
+
+| Этап | Действие в Kaggle |
 |---|---|
-| 1 | `python main.py --stage check` |
-| 2 | Запустить все ячейки [eda.ipynb](../eda.ipynb) с подключёнными данными соревнования |
-| 3 | `python main.py --stage baselines` |
-| 4 и 9 | `python main.py --stage classical` |
-| 5 | `python main.py --stage boosting`. Для одной библиотеки добавьте, например, `--estimator catboost` |
-| 6 | `python main.py --stage mlp` |
-| 7 | `python main.py --stage ensemble` |
-| 8 | `python main.py --stage submission --output-dir /kaggle/working` |
-| 10 | `python main.py --stage final` |
+| 1 | `!python main.py --stage check` |
+| 2 | Выполните все ячейки [eda.ipynb](../eda.ipynb) с подключёнными данными соревнования. |
+| 3 | `!python main.py --stage baselines` |
+| 4 и 9 | `!python main.py --stage classical` |
+| 5 | `!python main.py --stage boosting` для всех библиотек. Для одной добавьте, например, `--estimator catboost`. |
+| 6 | `!python main.py --stage mlp` |
 
-Для полного запуска на этапе 10 достаточно исходников, конфигурации и данных соревнования. Перед отдельным запуском этапов 4–7 и 9 выполните этап 3. Он создаёт файл назначений `results/validation/folds.csv`. Если этот файл уже получен в другом каталоге, передайте путь через `--folds-file`. Этап 7 для общей таблицы также читает опубликованные метрики предыдущих этапов. Этап 8 формирует внутренние фолды самостоятельно. Команды для ансамблей и тестового прогноза используют текущую конфигурацию с порогом 25. Для воспроизведения исходных этапов 7 и 8 задайте `forest_model = "forest_ordinal"` в копии конфигурации и укажите её через `--config`. [Подробности проверки](final/README.md)
+### Исходная конфигурация этапов 7 и 8
+
+Скопируйте [config.toml](../config.toml) в `trial.toml`. В разделе `[ensemble]` замените `forest_model = "forest_large_leaf"` на `forest_model = "forest_ordinal"`. Так восстанавливается порог 10, использованный при отправке на Kaggle.
+
+```python
+!python main.py --stage ensemble --config trial.toml --output-dir trial/ensemble
+!python main.py --stage submission --config trial.toml --output-dir trial/submission
+```
+
+Первая команда сравнивает ансамбли. Для сводной таблицы она читает готовые метрики из папок `validation/`, `classical/`, `boosting/` и `mlp/` внутри `results/`. Вторая команда независимо формирует внутренние фолды и сохраняет `trial/submission/submission.csv`. Отправка на Kaggle выполняется отдельно. При повторном обучении нейросети [прогнозы могут немного измениться](final/README.md#результаты).
 
 ## Как изменить настройки
 
@@ -66,10 +64,21 @@ python main.py --stage classical --config trial.toml --output-dir trial/classica
 
 | Раздел | Что меняет |
 |---|---|
-| `[validation]` | Число фолдов, количество ценовых групп и начальное значение генератора случайных чисел. Режим `final` создаёт разбиение сам. Для отдельных экспериментов сначала создайте новые фолды командой `python main.py --stage baselines --config trial.toml --output-dir trial/validation`, затем добавьте к запуску моделей `--folds-file trial/validation/folds.csv`. |
+| `[validation]` | Число фолдов, количество ценовых групп и начальное значение генератора случайных чисел. Режим `final` создаёт разбиение сам. Для отдельных экспериментов сначала создайте новые фолды командой `python main.py --stage baselines --config trial.toml --output-dir trial/validation`, затем добавьте к запуску моделей `--config trial.toml --folds-file trial/validation/folds.csv`. |
 | `[classical]` и `[classical.variants]` | Базовые параметры регрессоров и отдельные варианты сравнения. Например, `knn_large` меняет число соседей с 50 до 100 при том же способе обработки входных данных. |
 | `[boosting.profiles]` | Число итераций, глубина деревьев и шаг обучения в профилях `base`, `slower` и `deeper`. |
 | `[mlp]` | Базовая архитектура и обучение нейросети. Именованные эксперименты переопределяют отдельные настройки. Например, `huber` выбирает функцию потерь Huber. |
 | `[ensemble]` | Профиль CatBoost, варианты случайного леса и MLP, число внутренних фолдов и штраф Ridge. Веса для взвешенного среднего идут в порядке CatBoost, случайный лес, MLP. |
 
 Для сравнения с опубликованными результатами используйте исходные пять фолдов. Итоговый стекинг использует явно заданные модели. Сортировка таблицы RMSE на их выбор не влияет.
+
+<details>
+<summary>Архив приватных запусков Kaggle для владельца проекта</summary>
+
+Все таблицы и графики для проверки работы доступны в разделах выше. Ссылки ниже открываются с доступом к приватным ноутбукам.
+
+- [eda](https://www.kaggle.com/code/naum0v7/used-car-prices-eda) · [baselines](https://www.kaggle.com/code/naum0v7/used-car-prices-baselines) · [classical-tuning](https://www.kaggle.com/code/naum0v7/used-car-prices-classical-tuning)
+- [catboost](https://www.kaggle.com/code/naum0v7/used-car-prices-catboost) · [lightgbm](https://www.kaggle.com/code/naum0v7/used-car-prices-lightgbm) · [xgboost](https://www.kaggle.com/code/naum0v7/used-car-prices-xgboost) · [mlp](https://www.kaggle.com/code/naum0v7/used-car-prices-mlp) · [ensembles](https://www.kaggle.com/code/naum0v7/used-car-prices-ensembles/output)
+- [final-original](https://www.kaggle.com/code/naum0v7/used-car-prices-final-original) · [final-leaf25](https://www.kaggle.com/code/naum0v7/used-car-prices-final-leaf25) · [final-comparison](https://www.kaggle.com/code/naum0v7/used-car-prices-final-comparison)
+
+</details>
